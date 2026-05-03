@@ -1,0 +1,452 @@
+[
+    {
+        "user_id": "USER_001",
+        "card_id": "CARD_001",
+        "avg_30d": 15651.49,
+        "card4": "mastercard",
+        "card6": "credit",
+        "city": "Mumbai",
+        "base_risk": 0.9925285754249887
+    },
+    {
+        "user_id": "USER_002",
+        "card_id": "CARD_002",
+        "avg_30d": 17630.37,
+        "card4": "rupay",
+        "card6": "credit",
+        "city": "Hyderabad",
+        "base_risk": 0.22723965243957434
+    },
+    {
+        "user_id": "USER_003",
+        "card_id": "CARD_003",
+        "avg_30d": 22774.87,
+        "card4": "mastercard",
+        "card6": "credit",
+        "city": "Chennai",
+        "base_risk": 0.8939592844071539
+    },
+    {
+        "user_id": "USER_004",
+        "card_id": "CARD_004",
+        "avg_30d": 7710.06,
+        "card4": "rupay",
+        "card6": "debit",
+        "city": "Kolkata",
+        "base_risk": 0.08961206674190347
+    },
+    {
+        "user_id": "USER_005",
+        "card_id": "CARD_005",
+        "avg_30d": 19130.85,
+        "card4": "mastercard",
+        "card6": "debit",
+        "city": "Delhi",
+        "base_risk": 0.6224325337033335
+    },
+    {
+        "user_id": "USER_006",
+        "card_id": "CARD_006",
+        "avg_30d": 9768.9,
+        "card4": "rupay",
+        "card6": "credit",
+        "city": "Kolkata",
+        "base_risk": 0.9505570262166372
+    },
+    {
+        "user_id": "USER_007",
+        "card_id": "CARD_007",
+        "avg_30d": 12671.81,
+        "card4": "rupay",
+        "card6": "debit",
+        "city": "Ahmedabad",
+        "base_risk": 0.13292174609990237
+    },
+    {
+        "user_id": "USER_008",
+        "card_id": "CARD_008",
+        "avg_30d": 23336.73,
+        "card4": "rupay",
+        "card6": "debit",
+        "city": "Hyderabad",
+        "base_risk": 0.5905695919737204
+    },
+    {
+        "user_id": "USER_009",
+        "card_id": "CARD_009",
+        "avg_30d": 7818.82,
+        "card4": "visa",
+        "card6": "credit",
+        "city": "Delhi",
+        "base_risk": 0.08322011236614357
+    },
+    {
+        "user_id": "USER_010",
+        "card_id": "CARD_010",
+        "avg_30d": 3710.23,
+        "card4": "visa",
+        "card6": "debit",
+        "city": "Ahmedabad",
+        "base_risk": 0.9376732497677064
+    },
+    {
+        "user_id": "USER_011",
+        "card_id": "CARD_011",
+        "avg_30d": 20893.04,
+        "card4": "visa",
+        "card6": "debit",
+        "city": "Mumbai",
+        "base_risk": 0.930489288542645
+    },
+    {
+        "user_id": "USER_012",
+        "card_id": "CARD_012",
+        "avg_30d": 8587.42,
+        "card4": "mastercard",
+        "card6": "credit",
+        "city": "Pune",
+        "base_risk": 0.9502241915341559
+    },
+    {
+        "user_id": "USER_013",
+        "card_id": "CARD_013",
+        "avg_30d": 24108.67,
+        "card4": "mastercard",
+        "card6": "credit",
+        "city": "Ahmedabad",
+        "base_risk": 0.6251053751457237
+    },
+    {
+        "user_id": "USER_014",
+        "card_id": "CARD_014",
+        "avg_30d": 19721.82,
+        "card4": "rupay",
+        "card6": "credit",
+        "city": "Mumbai",
+        "base_risk": 0.2785732931901965
+    },
+    {
+        "user_id": "USER_015",
+        "card_id": "CARD_015",
+        "avg_30d": 23571.88,
+        "card4": "rupay",
+        "card6": "credit",
+        "city": "Hyderabad",
+        "base_risk": 0.5552808168894763
+    },
+    {
+        "user_id": "USER_016",
+        "card_id": "CARD_016",
+        "avg_30d": 9565.55,
+        "card4": "visa",
+        "card6": "debit",
+        "city": "Delhi",
+        "base_risk": 0.20751249421042606
+    },
+    {
+        "user_id": "USER_017",
+        "card_id": "CARD_017",
+        "avg_30d": 17359.0,
+        "card4": "rupay",
+        "card6": "credit",
+        "city": "Pune",
+        "base_risk": 0.6593369952807382
+    },
+    {
+        "user_id": "USER_018",
+        "card_id": "CARD_018",
+        "avg_30d": 9061.8,
+        "card4": "visa",
+        "card6": "debit",
+        "city": "Chennai",
+        "base_risk": 0.11659453068998982
+    },
+    {
+        "user_id": "USER_019",
+        "card_id": "CARD_019",
+        "avg_30d": 13559.24,
+        "card4": "visa",
+        "card6": "debit",
+        "city": "Bangalore",
+        "base_risk": 0.08947534050894157
+    },
+    {
+        "user_id": "USER_020",
+        "card_id": "CARD_020",
+        "avg_30d": 18721.62,
+        "card4": "rupay",
+        "card6": "debit",
+        "city": "Pune",
+        "base_risk": 0.23476867128514312
+    },
+    {
+        "user_id": "USER_021",
+        "card_id": "CARD_021",
+        "avg_30d": 5395.68,
+        "card4": "rupay",
+        "card6": "debit",
+        "city": "Mumbai",
+        "base_risk": 0.8888123130971771
+    },
+    {
+        "user_id": "USER_022",
+        "card_id": "CARD_022",
+        "avg_30d": 5554.99,
+        "card4": "visa",
+        "card6": "credit",
+        "city": "Mumbai",
+        "base_risk": 0.2561090291711414
+    },
+    {
+        "user_id": "USER_023",
+        "card_id": "CARD_023",
+        "avg_30d": 11946.38,
+        "card4": "mastercard",
+        "card6": "debit",
+        "city": "Hyderabad",
+        "base_risk": 0.3536321755722448
+    },
+    {
+        "user_id": "USER_024",
+        "card_id": "CARD_024",
+        "avg_30d": 24367.41,
+        "card4": "mastercard",
+        "card6": "credit",
+        "city": "Mumbai",
+        "base_risk": 0.8429708060125788
+    },
+    {
+        "user_id": "USER_025",
+        "card_id": "CARD_025",
+        "avg_30d": 19520.98,
+        "card4": "visa",
+        "card6": "credit",
+        "city": "Mumbai",
+        "base_risk": 0.3634397601205954
+    },
+    {
+        "user_id": "USER_026",
+        "card_id": "CARD_026",
+        "avg_30d": 16833.79,
+        "card4": "visa",
+        "card6": "debit",
+        "city": "Kolkata",
+        "base_risk": 0.725928277775475
+    },
+    {
+        "user_id": "USER_027",
+        "card_id": "CARD_027",
+        "avg_30d": 9360.03,
+        "card4": "mastercard",
+        "card6": "credit",
+        "city": "Ahmedabad",
+        "base_risk": 0.7697105907755587
+    },
+    {
+        "user_id": "USER_028",
+        "card_id": "CARD_028",
+        "avg_30d": 6997.0,
+        "card4": "rupay",
+        "card6": "debit",
+        "city": "Ahmedabad",
+        "base_risk": 0.6222538467484494
+    },
+    {
+        "user_id": "USER_029",
+        "card_id": "CARD_029",
+        "avg_30d": 5457.36,
+        "card4": "mastercard",
+        "card6": "debit",
+        "city": "Pune",
+        "base_risk": 0.3981874256501119
+    },
+    {
+        "user_id": "USER_030",
+        "card_id": "CARD_030",
+        "avg_30d": 7966.83,
+        "card4": "visa",
+        "card6": "credit",
+        "city": "Ahmedabad",
+        "base_risk": 0.11781843696498073
+    },
+    {
+        "user_id": "USER_031",
+        "card_id": "CARD_031",
+        "avg_30d": 24021.07,
+        "card4": "rupay",
+        "card6": "debit",
+        "city": "Delhi",
+        "base_risk": 0.797693327908659
+    },
+    {
+        "user_id": "USER_032",
+        "card_id": "CARD_032",
+        "avg_30d": 11824.34,
+        "card4": "visa",
+        "card6": "credit",
+        "city": "Hyderabad",
+        "base_risk": 0.13978409546793114
+    },
+    {
+        "user_id": "USER_033",
+        "card_id": "CARD_033",
+        "avg_30d": 16753.39,
+        "card4": "visa",
+        "card6": "debit",
+        "city": "Ahmedabad",
+        "base_risk": 0.53867640175351
+    },
+    {
+        "user_id": "USER_034",
+        "card_id": "CARD_034",
+        "avg_30d": 19351.34,
+        "card4": "mastercard",
+        "card6": "debit",
+        "city": "Pune",
+        "base_risk": 0.5053722353012811
+    },
+    {
+        "user_id": "USER_035",
+        "card_id": "CARD_035",
+        "avg_30d": 21341.47,
+        "card4": "rupay",
+        "card6": "debit",
+        "city": "Delhi",
+        "base_risk": 0.14340912827139807
+    },
+    {
+        "user_id": "USER_036",
+        "card_id": "CARD_036",
+        "avg_30d": 6882.84,
+        "card4": "mastercard",
+        "card6": "credit",
+        "city": "Ahmedabad",
+        "base_risk": 0.7696083825019933
+    },
+    {
+        "user_id": "USER_037",
+        "card_id": "CARD_037",
+        "avg_30d": 12415.29,
+        "card4": "visa",
+        "card6": "credit",
+        "city": "Pune",
+        "base_risk": 0.06628676047979865
+    },
+    {
+        "user_id": "USER_038",
+        "card_id": "CARD_038",
+        "avg_30d": 11133.51,
+        "card4": "rupay",
+        "card6": "credit",
+        "city": "Hyderabad",
+        "base_risk": 0.06758287881323444
+    },
+    {
+        "user_id": "USER_039",
+        "card_id": "CARD_039",
+        "avg_30d": 20018.74,
+        "card4": "visa",
+        "card6": "debit",
+        "city": "Bangalore",
+        "base_risk": 0.14702374924899286
+    },
+    {
+        "user_id": "USER_040",
+        "card_id": "CARD_040",
+        "avg_30d": 11589.55,
+        "card4": "visa",
+        "card6": "debit",
+        "city": "Ahmedabad",
+        "base_risk": 0.27089690472271766
+    },
+    {
+        "user_id": "USER_041",
+        "card_id": "CARD_041",
+        "avg_30d": 3335.22,
+        "card4": "rupay",
+        "card6": "credit",
+        "city": "Ahmedabad",
+        "base_risk": 0.7252136704780398
+    },
+    {
+        "user_id": "USER_042",
+        "card_id": "CARD_042",
+        "avg_30d": 8464.97,
+        "card4": "rupay",
+        "card6": "credit",
+        "city": "Kolkata",
+        "base_risk": 0.03692931409713485
+    },
+    {
+        "user_id": "USER_043",
+        "card_id": "CARD_043",
+        "avg_30d": 7544.19,
+        "card4": "rupay",
+        "card6": "credit",
+        "city": "Ahmedabad",
+        "base_risk": 0.8702491938571018
+    },
+    {
+        "user_id": "USER_044",
+        "card_id": "CARD_044",
+        "avg_30d": 24596.99,
+        "card4": "visa",
+        "card6": "debit",
+        "city": "Delhi",
+        "base_risk": 0.9864598021779112
+    },
+    {
+        "user_id": "USER_045",
+        "card_id": "CARD_045",
+        "avg_30d": 6819.45,
+        "card4": "mastercard",
+        "card6": "credit",
+        "city": "Kolkata",
+        "base_risk": 0.7777801919915566
+    },
+    {
+        "user_id": "USER_046",
+        "card_id": "CARD_046",
+        "avg_30d": 23404.01,
+        "card4": "mastercard",
+        "card6": "debit",
+        "city": "Kolkata",
+        "base_risk": 0.8183389506888582
+    },
+    {
+        "user_id": "USER_047",
+        "card_id": "CARD_047",
+        "avg_30d": 15440.6,
+        "card4": "visa",
+        "card6": "credit",
+        "city": "Delhi",
+        "base_risk": 0.9424334683688768
+    },
+    {
+        "user_id": "USER_048",
+        "card_id": "CARD_048",
+        "avg_30d": 14384.24,
+        "card4": "rupay",
+        "card6": "debit",
+        "city": "Mumbai",
+        "base_risk": 0.01970238832240101
+    },
+    {
+        "user_id": "USER_049",
+        "card_id": "CARD_049",
+        "avg_30d": 3719.71,
+        "card4": "mastercard",
+        "card6": "credit",
+        "city": "Bangalore",
+        "base_risk": 0.05958810811331883
+    },
+    {
+        "user_id": "USER_050",
+        "card_id": "CARD_050",
+        "avg_30d": 16941.45,
+        "card4": "rupay",
+        "card6": "debit",
+        "city": "Pune",
+        "base_risk": 0.961405702344648
+    }
+]

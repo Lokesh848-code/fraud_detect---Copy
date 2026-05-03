@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir:*)",
+      "Bash(python:*)",
+      "Bash(curl:*)",
+      "Bash(cp \"C:\\\\fraud_detect\\\\frontend\\\\index.html\" \"C:\\\\fraud_detect\\\\frontend\\\\index.html.bak\")",
+      "Bash(cp \"C:\\\\fraud_detect\\\\Trans guard.html\" \"C:\\\\fraud_detect\\\\frontend\\\\index.html\")"
+    ]
+  }
+}
