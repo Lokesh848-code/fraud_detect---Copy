@@ -44,6 +44,7 @@ interface UserProfile {
 // Deterministic name from numeric user_id — same id → same name every time
 const FN = ["Aarav","Vivaan","Aditya","Arjun","Sai","Ishaan","Anaya","Diya","Saanvi","Navya","Rohan","Priya","Rahul","Neha","Karan","Tanvi","Meera","Ramesh","Suresh","Kavya","Divya","Pooja","Farhan","Zara","Ravi","Deepak","Lakshmi","Prakash","Venkat","Amit","Rohit","Mohit","Nikhil","Gaurav","Varun","Dev","Arun","Swati","Jyoti","Sachin"]
 const LN = ["Sharma","Verma","Patel","Iyer","Menon","Nair","Reddy","Rao","Singh","Kumar","Das","Mukherjee","Agarwal","Gupta","Jain","Shah","Kapoor","Mishra","Pandey","Tiwari","Krishnamurthy","Subramaniam","Pillai","Khan","Siddiqui","Choudhary","Yadav","Desai","Mehta","Naidu","Raju","Prasad","Murthy","Patil","Banerjee","Dutta","Roy","Chopra","Bose","Ghosh"]
+const POLL_INTERVAL_MS = 5_000
 
 function toName(uid: string): string {
   const n = Math.abs(parseInt(uid.replace(/\D/g, "") || "0", 10))
@@ -57,7 +58,7 @@ function deriveRisk(u: BackendUser): "HIGH" | "MEDIUM" | "LOW" {
 }
 
 function normalise(u: any): UserProfile {
-  // Handles both the real backend shape and the mock shape
+  // Handles live backend user summary shapes.
   if ("total_transactions" in u) {
     const b = u as BackendUser
     return {
@@ -104,7 +105,11 @@ export default function UsersPage() {
     setLastUpdated(Date.now())
   }, [])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    load()
+    const id = setInterval(load, POLL_INTERVAL_MS)
+    return () => clearInterval(id)
+  }, [load])
 
   const counts = useMemo(() => ({
     total:  users.length,
@@ -138,7 +143,7 @@ export default function UsersPage() {
   return (
     <>
       <TopBar
-        title="User Intelligence"
+        title="Fraud Shield"
         breadcrumb="Profiles · Risk scoring · Transaction history"
         lastUpdatedEpoch={lastUpdated}
       />

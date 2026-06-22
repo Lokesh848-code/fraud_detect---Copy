@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next"
-import { Inter, JetBrains_Mono } from "next/font/google"
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { ThemeProvider } from "@/components/theme-provider"
+import { AppLoader } from "@/components/app/app-loader"
 import { Toaster } from "sonner"
 import "./globals.css"
+import "./landing.css"
 
 const inter = Inter({
   subsets: ["latin"],
@@ -14,6 +16,12 @@ const inter = Inter({
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains",
+  display: "swap",
+})
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-space-grotesk",
   display: "swap",
 })
 
@@ -44,7 +52,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${jetbrains.variable} bg-background`}
+      className={`${inter.variable} ${jetbrains.variable} ${spaceGrotesk.variable} bg-background`}
     >
       <body className="font-sans antialiased bg-background text-foreground">
         <ThemeProvider
@@ -53,6 +61,7 @@ export default function RootLayout({
           enableSystem={false}
           disableTransitionOnChange={false}
         >
+          <AppLoader />
           {children}
           <Toaster
             position="bottom-right"

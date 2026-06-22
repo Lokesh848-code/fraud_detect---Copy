@@ -28,6 +28,7 @@ const METHOD_COLORS: Record<string, string> = {
 }
 
 const PAGE_SIZE = 12
+const POLL_INTERVAL_MS = 5_000
 
 export default function ExplorerPage() {
   const [loading, setLoading] = useState(true)
@@ -43,12 +44,15 @@ export default function ExplorerPage() {
   const [lastUpdated, setLastUpdated] = useState(Date.now())
 
   useEffect(() => {
-    ;(async () => {
+    const load = async () => {
       const t = await fetchTransactions(120)
       setAll(t)
       setLoading(false)
       setLastUpdated(Date.now())
-    })()
+    }
+    load()
+    const id = setInterval(load, POLL_INTERVAL_MS)
+    return () => clearInterval(id)
   }, [])
 
   const filtered = useMemo(() => {
@@ -112,7 +116,7 @@ export default function ExplorerPage() {
   return (
     <>
       <TopBar
-        title="Transaction Explorer"
+        title="Fraud Shield"
         breadcrumb="Search · Filter · Drill into any transaction"
         lastUpdatedEpoch={lastUpdated}
         notifCount={2}
@@ -445,12 +449,13 @@ function LabelSelect({
 function RiskMeter({ value, action }: { value: number; action: RiskAction }) {
   const color =
     action === "BLOCK" ? "bg-block" : action === "HOLD" ? "bg-hold" : "bg-safe"
+  const displayValue = value <= 1 ? Math.round(value * 100) : Math.round(value)
   return (
     <div className="flex items-center gap-2 min-w-[84px]">
       <div className="h-1.5 w-12 rounded-full bg-muted overflow-hidden">
-        <div className={cn("h-full", color)} style={{ width: `${value}%` }} />
+        <div className={cn("h-full", color)} style={{ width: `${displayValue}%` }} />
       </div>
-      <span className="mono tabular text-xs">{value}</span>
+      <span className="mono tabular text-xs">{displayValue}</span>
     </div>
   )
 }

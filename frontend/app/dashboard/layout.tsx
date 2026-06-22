@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Sidebar } from "@/components/app/sidebar"
-import { getStoredToken } from "@/lib/api"
+import { clearAuth, hasRealToken } from "@/lib/api"
 
 export default function DashboardLayout({
   children,
@@ -14,8 +13,8 @@ export default function DashboardLayout({
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    const t = getStoredToken()
-    if (!t) {
+    if (!hasRealToken()) {
+      clearAuth()
       router.replace("/")
       return
     }
@@ -31,9 +30,9 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen flex bg-background text-foreground">
-      <Sidebar />
-      <div className="flex-1 min-w-0 flex flex-col">{children}</div>
+    <div className="dashboard-app-shell min-h-screen bg-background text-foreground">
+      <div className="dashboard-ambient" aria-hidden="true" />
+      <div className="relative z-10 min-w-0 flex min-h-screen flex-col">{children}</div>
     </div>
   )
 }

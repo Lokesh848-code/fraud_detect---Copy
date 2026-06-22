@@ -4,7 +4,7 @@ echo   India Fraud Detection System — Full Stack Launcher
 echo ============================================================
 echo.
 echo Starting FastAPI backend on http://localhost:8001 ...
-start "FraudDetect Backend" cmd /k "cd /d %~dp0 && python start_server.py"
+start "FraudDetect Backend" cmd /k "cd /d %~dp0\backend && python start_server.py"
 
 echo Waiting 3 seconds for backend to initialise...
 timeout /t 3 /nobreak >nul

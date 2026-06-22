@@ -116,7 +116,7 @@ export function NetworkCanvas() {
         const fromIdx = Math.floor(Math.random() * nodes.length)
         const from = nodes[fromIdx]
         // pick nearest neighbour within radius
-        let candidates: number[] = []
+        const candidates: number[] = []
         for (let i = 0; i < nodes.length; i++) {
           if (i === fromIdx) continue
           const dx = nodes[i].x - from.x

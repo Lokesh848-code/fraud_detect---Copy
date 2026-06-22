@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+python-dotenv
+python-jose
+passlib[bcrypt]
+sqlalchemy
+requests
+pandas
+numpy
+scikit-learn
+xgboost
+joblib
+psycopg2-binary

@@ -31,6 +31,7 @@ const TIP: React.CSSProperties = {
   color: "var(--popover-foreground)",
   boxShadow: "0 4px 20px rgba(0,0,0,0.4)",
 }
+const POLL_INTERVAL_MS = 5_000
 
 export default function AnalyticsPage() {
   const [loading, setLoading]   = useState(true)
@@ -51,7 +52,7 @@ export default function AnalyticsPage() {
   })
 
   const load = useCallback(async () => {
-    setLoading(true)
+    setLoading((current) => current)
     const [d, h, p, r, c, ct] = await Promise.all([
       fetchDailyTrend(),
       fetchHourlyVolume(),
@@ -101,14 +102,14 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     load()
-    const id = setInterval(load, 30_000)
+    const id = setInterval(load, POLL_INTERVAL_MS)
     return () => clearInterval(id)
   }, [load])
 
   return (
     <>
       <TopBar
-        title="Analytics"
+        title="Fraud Shield"
         breadcrumb="Trends · Patterns · Network intelligence"
         lastUpdatedEpoch={lastUpdated}
       />

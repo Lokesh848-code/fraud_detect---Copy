@@ -1,46 +1,565 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
-import { Eye, EyeOff, Lock, User, Loader2 } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import type { ComponentType } from "react"
+import Link from "next/link"
 import { toast } from "sonner"
-import { cn } from "@/lib/utils"
-import { NetworkCanvas } from "@/components/app/network-canvas"
+import {
+  ArrowRight,
+  BadgeCheck,
+  BellRing,
+  BrainCircuit,
+  Building2,
+  CreditCard,
+  Eye,
+  Fingerprint,
+  Gauge,
+  Globe2,
+  LockKeyhole,
+  Radar,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Timer,
+  UserRoundCheck,
+  WalletCards,
+} from "lucide-react"
+import FaultyTerminal from "@/components/FaultyTerminal"
+import DotFieldBase from "@/components/DotField"
 import { ThemeToggle } from "@/components/app/theme-toggle"
-import { BrandLogo } from "@/components/app/brand-logo"
-import { login, getStoredToken } from "@/lib/api"
-import { formatINR } from "@/lib/format"
+import { SignInPage } from "@/components/ui/sign-in-flow-1"
+import { login } from "@/lib/api"
 
-export default function LoginPage() {
-  const router = useRouter()
+const appLinks = [
+  { label: "Dashboard", href: "/dashboard" },
+  { label: "Explorer", href: "/dashboard/explorer" },
+  { label: "Admin", href: "/dashboard/admin" },
+  { label: "Analytics", href: "/dashboard/analytics" },
+  { label: "Users", href: "/dashboard/users" },
+]
+
+const DotField = DotFieldBase as ComponentType<Record<string, unknown>>
+
+const features = [
+  {
+    icon: Radar,
+    title: "Real-time monitoring",
+    text: "Every payment is watched as it happens, so risky activity can be stopped before damage spreads.",
+  },
+  {
+    icon: BrainCircuit,
+    title: "Behavior-aware AI",
+    text: "The platform learns what normal customer behavior looks like and flags unusual patterns instantly.",
+  },
+  {
+    icon: BellRing,
+    title: "Instant alerts",
+    text: "Risk teams get clear alerts with the reason behind each suspicious transaction.",
+  },
+  {
+    icon: Fingerprint,
+    title: "Identity protection",
+    text: "Detect account takeovers, stolen credentials, and login attempts that do not look right.",
+  },
+  {
+    icon: WalletCards,
+    title: "Transfer safety",
+    text: "Spot unusual transfers, mule account behavior, and rapid movement of funds.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Smarter decisions",
+    text: "Reduce false alarms while keeping users safe with fast, explainable risk scoring.",
+  },
+]
+
+const steps = [
+  {
+    icon: CreditCard,
+    title: "Data comes in",
+    text: "Payments, logins, and account activity flow into the system in real time.",
+  },
+  {
+    icon: Eye,
+    title: "AI analyzes behavior",
+    text: "FraudShield compares each action against user history, device signals, and network behavior.",
+  },
+  {
+    icon: ShieldAlert,
+    title: "Fraud detected instantly",
+    text: "High-risk actions are flagged, reviewed, blocked, or escalated before users are harmed.",
+  },
+]
+
+const useCases = [
+  {
+    title: "OTP scam",
+    text: "A scammer convinces a customer to share an OTP. FraudShield notices the unusual device, new payee, and rushed transfer behavior before money leaves.",
+  },
+  {
+    title: "Account takeover",
+    text: "Someone logs in from a new location and immediately changes account details. The system raises the risk level and alerts your team.",
+  },
+  {
+    title: "Suspicious transfers",
+    text: "A series of small transfers suddenly moves funds to unfamiliar accounts. FraudShield connects the pattern and surfaces it as one story.",
+  },
+]
+
+const benefits = [
+  "Protect customers without slowing down trusted payments.",
+  "Give risk teams clear explanations, not black-box alarms.",
+  "Detect threats as they happen, not hours later.",
+  "Build trust with safer digital banking experiences.",
+]
+
+function LandingContent() {
+  const [loading, setLoading] = useState(true)
+  const [progress, setProgress] = useState(0)
+  const [terminalPaused, setTerminalPaused] = useState(false)
+  const [featuresDotFieldActive, setFeaturesDotFieldActive] = useState(false)
+  const [dotFieldActive, setDotFieldActive] = useState(false)
+  const [midDotFieldActive, setMidDotFieldActive] = useState(false)
+  const [useCasesDotFieldActive, setUseCasesDotFieldActive] = useState(false)
+  const navRef = useRef<HTMLElement | null>(null)
+  const heroContentRef = useRef<HTMLDivElement | null>(null)
+  const heroRef = useRef<HTMLElement | null>(null)
+  const featuresRef = useRef<HTMLElement | null>(null)
+  const midEffectRef = useRef<HTMLDivElement | null>(null)
+  const useCasesRef = useRef<HTMLElement | null>(null)
+  const ctaRef = useRef<HTMLElement | null>(null)
+  const tiltRefs = useRef<Array<HTMLElement | null>>([])
+
+  useEffect(() => {
+    const start = performance.now()
+    const duration = 1800
+    let frame = 0
+
+    const tick = (now: number) => {
+      const next = Math.min(100, Math.round(((now - start) / duration) * 100))
+      setProgress(next)
+      if (next < 100) {
+        frame = requestAnimationFrame(tick)
+      } else {
+        window.setTimeout(() => setLoading(false), 360)
+      }
+    }
+
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  useEffect(() => {
+    let frame = 0
+    let lastScrolled = false
+
+    const onScroll = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        const y = window.scrollY
+        const nextScrolled = y > 20
+        if (nextScrolled !== lastScrolled) {
+          navRef.current?.classList.toggle("landing-nav--scrolled", nextScrolled)
+          lastScrolled = nextScrolled
+        }
+        if (heroContentRef.current) {
+          heroContentRef.current.style.transform = `translate3d(0, ${y * 0.12}px, 0)`
+        }
+      })
+    }
+
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+      window.removeEventListener("scroll", onScroll)
+    }
+  }, [])
+
+  useEffect(() => {
+    const items = document.querySelectorAll(".reveal")
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) entry.target.classList.add("is-visible")
+        })
+      },
+      { threshold: 0.16 }
+    )
+
+    items.forEach((item) => observer.observe(item))
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const hero = heroRef.current
+    const features = featuresRef.current
+    const midEffect = midEffectRef.current
+    const useCases = useCasesRef.current
+    const cta = ctaRef.current
+    if (!hero && !features && !midEffect && !useCases && !cta) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.target === hero) setTerminalPaused(!entry.isIntersecting)
+          if (entry.target === features) setFeaturesDotFieldActive(entry.isIntersecting)
+          if (entry.target === midEffect) setMidDotFieldActive(entry.isIntersecting)
+          if (entry.target === useCases) setUseCasesDotFieldActive(entry.isIntersecting)
+          if (entry.target === cta) setDotFieldActive(entry.isIntersecting)
+        })
+      },
+      { rootMargin: "180px" }
+    )
+
+    if (hero) observer.observe(hero)
+    if (features) observer.observe(features)
+    if (midEffect) observer.observe(midEffect)
+    if (useCases) observer.observe(useCases)
+    if (cta) observer.observe(cta)
+    return () => observer.disconnect()
+  }, [])
+
+  const handleTilt = (index: number, event: React.MouseEvent<HTMLElement>) => {
+    const card = tiltRefs.current[index]
+    if (!card) return
+
+    const rect = card.getBoundingClientRect()
+    const x = event.clientX - rect.left
+    const y = event.clientY - rect.top
+    const rotateX = ((y / rect.height) - 0.5) * -10
+    const rotateY = ((x / rect.width) - 0.5) * 10
+    card.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-8px)`
+  }
+
+  const resetTilt = (index: number) => {
+    const card = tiltRefs.current[index]
+    if (!card) return
+    card.style.transform = "perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0)"
+  }
+
+  return (
+    <main className="landing-page">
+      <div className={`landing-loader ${loading ? "" : "landing-loader--done"}`}>
+        <div className="loader-mark">
+          <ShieldCheck size={34} />
+        </div>
+        <p>Launching FraudShield</p>
+        <div className="loader-bar">
+          <span style={{ width: `${progress}%` }} />
+        </div>
+        <strong>{progress}%</strong>
+      </div>
+
+      <nav ref={navRef} className="landing-nav">
+        <Link href="/?view=landing" className="landing-logo" aria-label="FraudShield home">
+          <ShieldCheck size={22} />
+          <span>FraudShield</span>
+        </Link>
+        <div className="landing-nav__links">
+          <a href="#features">Features</a>
+          <a href="#how">How It Works</a>
+          <a href="#use-cases">Use Cases</a>
+          <a href="#contact">Contact</a>
+        </div>
+        <div className="landing-nav__app-links">
+          {appLinks.map((link) => (
+            <Link key={link.href} href={link.href}>
+              {link.label}
+            </Link>
+          ))}
+        </div>
+        <a href="#contact" className="landing-nav__cta">
+          Get Started
+        </a>
+      </nav>
+
+      <section ref={heroRef} className="hero" id="home">
+        <div className="hero-bg">
+          <FaultyTerminal
+            scale={1.5}
+            gridMul={[2, 1]}
+            digitSize={1.2}
+            timeScale={1}
+            pause={terminalPaused}
+            scanlineIntensity={1}
+            glitchAmount={1}
+            flickerAmount={1}
+            noiseAmp={0.65}
+            chromaticAberration={0}
+            dither={0}
+            curvature={0}
+            tint="#68b2f7"
+            mouseReact={true}
+            mouseStrength={0.5}
+            pageLoadAnimation={false}
+            brightness={1}
+            dpr={1}
+            maxFps={48}
+            className=""
+            style={{}}
+          />
+        </div>
+        <div className="hero-overlay" />
+        <div ref={heroContentRef} className="hero-content">
+          <div className="eyebrow">
+            <Sparkles size={16} />
+            AI-powered real-time fraud protection
+          </div>
+          <h1>Stop Fraud Before It Happens</h1>
+          <p>
+            FraudShield helps banks, fintech apps, and payment teams detect suspicious financial
+            activity instantly, explain what looks wrong, and protect users before money is lost.
+          </p>
+          <div className="hero-actions">
+            <a href="#how" className="btn btn-primary">
+              See How It Works
+              <ArrowRight size={18} />
+            </a>
+            <Link href="/dashboard" className="btn btn-secondary">
+              Try Demo
+            </Link>
+          </div>
+          <div className="hero-proof">
+            <span>
+              <Timer size={18} />
+              Real-time checks
+            </span>
+            <span>
+              <LockKeyhole size={18} />
+              Safer transactions
+            </span>
+            <span>
+              <Gauge size={18} />
+              Clear risk scores
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section ref={featuresRef} className="section features-section" id="features">
+        <div className="features-dotfield-bg" aria-hidden="true">
+          {featuresDotFieldActive && (
+            <DotField
+              dotRadius={1.5}
+              dotSpacing={14}
+              bulgeStrength={67}
+              glowRadius={160}
+              sparkle={false}
+              waveAmplitude={0}
+              gradientFrom="#eae6ee"
+              gradientTo="#4ab5be"
+              glowColor="#1e3d44"
+              targetFps={42}
+            />
+          )}
+        </div>
+        <div className="section-heading reveal">
+          <p>Features</p>
+          <h2>Everything your risk team needs to move fast</h2>
+          <span>
+            Simple tools for spotting suspicious activity, reviewing cases, and protecting users in
+            the moment that matters.
+          </span>
+        </div>
+        <div className="feature-grid">
+          {features.map((feature, index) => {
+            const Icon = feature.icon
+            return (
+              <article
+                className="glass-card feature-card reveal"
+                key={feature.title}
+                style={{ "--feature-index": index } as React.CSSProperties}
+              >
+                <div className="card-icon">
+                  <Icon size={24} />
+                </div>
+                <h3>{feature.title}</h3>
+                <p>{feature.text}</p>
+              </article>
+            )
+          })}
+        </div>
+      </section>
+
+      <section ref={midEffectRef} className="section section-split mid-effect-section" id="how">
+        <div className="mid-dotfield-bg" aria-hidden="true">
+          {midDotFieldActive && (
+            <DotField
+              dotRadius={1.4}
+              dotSpacing={16}
+              bulgeStrength={58}
+              glowRadius={150}
+              sparkle={false}
+              waveAmplitude={0}
+              gradientFrom="rgba(104,178,247,0.42)"
+              gradientTo="rgba(74,181,190,0.26)"
+              glowColor="#123646"
+              targetFps={42}
+            />
+          )}
+        </div>
+        <div className="section-heading reveal">
+          <p>How it works</p>
+          <h2>From payment signal to fraud decision in seconds</h2>
+        </div>
+        <div className="steps-grid">
+          {steps.map((step, index) => {
+            const Icon = step.icon
+            return (
+              <article
+                key={step.title}
+                ref={(node) => {
+                  tiltRefs.current[index] = node
+                }}
+                className="glass-card step-card reveal"
+                onMouseMove={(event) => handleTilt(index, event)}
+                onMouseLeave={() => resetTilt(index)}
+              >
+                <span className="step-number">0{index + 1}</span>
+                <Icon size={30} />
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+              </article>
+            )
+          })}
+        </div>
+      </section>
+
+      <section ref={useCasesRef} className="section use-cases-section" id="use-cases">
+        <div className="use-cases-dotfield-bg" aria-hidden="true">
+          {useCasesDotFieldActive && (
+            <DotField
+              dotRadius={1.5}
+              dotSpacing={14}
+              bulgeStrength={67}
+              glowRadius={160}
+              sparkle={false}
+              waveAmplitude={0}
+              gradientFrom="#eae6ee"
+              gradientTo="#4ab5be"
+              glowColor="#1e3d44"
+              targetFps={42}
+            />
+          )}
+        </div>
+        <div className="section-heading reveal">
+          <p>Use cases</p>
+          <h2>Designed for real fraud stories</h2>
+          <span>Fraud is messy. FraudShield turns scattered signals into clear, human-readable cases.</span>
+        </div>
+        <div className="case-grid">
+          {useCases.map((item) => (
+            <article className="case-card reveal" key={item.title}>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="section why-section">
+        <div className="why-copy reveal">
+          <p className="section-kicker">Why it matters</p>
+          <h2>Trust is the real currency of digital finance</h2>
+          <span>
+            Every suspicious payment is a moment where your product either earns trust or loses it.
+            FraudShield helps teams act before the user feels the impact.
+          </span>
+        </div>
+        <div className="benefit-list">
+          {benefits.map((benefit) => (
+            <div className="benefit-item reveal" key={benefit}>
+              <BadgeCheck size={22} />
+              <span>{benefit}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section ref={ctaRef} className="cta-section reveal" id="contact">
+        <div className="dotfield-bg" aria-hidden="true">
+          {dotFieldActive && (
+            <DotField
+              dotRadius={1.5}
+              dotSpacing={14}
+              bulgeStrength={67}
+              glowRadius={160}
+              sparkle={false}
+              waveAmplitude={0}
+              gradientFrom="#eae6ee"
+              gradientTo="#4ab5be"
+              glowColor="#1e3d44"
+            />
+          )}
+        </div>
+        <div className="cta-content">
+          <p className="section-kicker">Ready when you are</p>
+          <h2>Protect your users. Prevent fraud in real time.</h2>
+          <span>
+            Start with a live dashboard, explore suspicious behavior, and give your risk team the
+            clarity they need.
+          </span>
+        </div>
+        <div className="cta-actions cta-content">
+          <Link href="/dashboard" className="btn btn-primary">
+            Open Dashboard
+            <ArrowRight size={18} />
+          </Link>
+          <a href="mailto:hello@fraudshield.ai" className="btn btn-secondary">
+            Contact Team
+          </a>
+        </div>
+      </section>
+
+      <footer className="landing-footer">
+        <div>
+          <ShieldCheck size={20} />
+          FraudShield
+        </div>
+        <span>Real-time financial fraud detection for safer digital payments.</span>
+        <div>
+          <Building2 size={18} />
+          <Globe2 size={18} />
+          <UserRoundCheck size={18} />
+        </div>
+      </footer>
+    </main>
+  )
+}
+
+export default function HomePage() {
+  const [authenticated, setAuthenticated] = useState(false)
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
-  const [loading, setLoading] = useState(false)
+  const [loginLoading, setLoginLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [shake, setShake] = useState(false)
   const [protectedToday, setProtectedToday] = useState(2_30_00_00_00_000)
 
-  // Counter tick for "₹X protected today"
   useEffect(() => {
-    const id = setInterval(() => {
-      setProtectedToday((v) => v + Math.floor(Math.random() * 240000))
-    }, 1200)
-    return () => clearInterval(id)
+    const view = new URLSearchParams(window.location.search).get("view")
+    if (view === "landing") setAuthenticated(true)
+    if (view === "login") setAuthenticated(false)
   }, [])
 
-  // If already signed in, skip straight to dashboard
   useEffect(() => {
-    if (getStoredToken()) router.replace("/dashboard")
-  }, [router])
+    const id = window.setInterval(() => {
+      setProtectedToday((value) => value + Math.floor(Math.random() * 240000))
+    }, 1200)
 
-  const onSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (loading) return
+    return () => window.clearInterval(id)
+  }, [])
+
+  const authenticate = async (nextUsername = username, nextPassword = password) => {
+    if (loginLoading) return
+
     setErrorMsg(null)
-    setLoading(true)
-    const result = await login(username.trim(), password)
-    setLoading(false)
+    setLoginLoading(true)
+    const result = await login(nextUsername.trim(), nextPassword)
+    setLoginLoading(false)
 
     if (!result.ok) {
       setErrorMsg(result.error)
@@ -48,7 +567,7 @@ export default function LoginPage() {
       toast.error("Authentication failed", {
         description: result.error,
       })
-      setTimeout(() => setShake(false), 360)
+      window.setTimeout(() => setShake(false), 360)
       return
     }
 
@@ -56,240 +575,40 @@ export default function LoginPage() {
       description:
         result.mode === "live"
           ? "Connected to FraudShield API"
-          : "Using demo data — API offline",
+          : "Using demo data - API offline",
     })
-    router.replace("/dashboard")
+    setAuthenticated(true)
   }
 
-  return (
-    <main className="relative min-h-screen bg-background text-foreground grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-      {/* Left — canvas panel */}
-      <section className="relative overflow-hidden border-b lg:border-b-0 lg:border-r border-border min-h-[360px]">
-        <NetworkCanvas />
+  const onSubmit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    await authenticate()
+  }
 
-        {/* gradient overlay for legibility */}
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(80% 60% at 20% 80%, color-mix(in oklab, var(--background) 10%, transparent) 0%, color-mix(in oklab, var(--background) 60%, transparent) 70%, transparent 100%)",
-          }}
-        />
+  if (!authenticated) {
+    return (
+      <SignInPage
+        username={username}
+        password={password}
+        showPassword={showPassword}
+        loading={loginLoading}
+        errorMsg={errorMsg}
+        shake={shake}
+        protectedToday={protectedToday}
+        onUsernameChange={setUsername}
+        onPasswordChange={setPassword}
+        onTogglePassword={() => setShowPassword((value) => !value)}
+        onSubmit={onSubmit}
+        onCredentialsSubmit={authenticate}
+        onGoogleSignIn={() =>
+          toast.info("Google login is not configured yet", {
+            description: "Use your backend credentials to sign in.",
+          })
+        }
+        rightAction={<ThemeToggle />}
+      />
+    )
+  }
 
-        <div className="relative z-10 flex h-full flex-col justify-end p-8 md:p-12">
-          <div className="max-w-xl">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inset-0 rounded-full bg-live pulse-dot" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-live" />
-              </span>
-              <span className="mono tracking-wide">LIVE · Mumbai · Bengaluru · Delhi</span>
-            </div>
-            <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-balance">
-              FraudShield India
-            </h1>
-            <p className="mt-3 text-base md:text-lg text-muted-foreground text-pretty max-w-md">
-              Protecting India&apos;s digital economy. Real-time risk decisioning
-              across UPI, IMPS, NEFT and RTGS — powered by ensemble ML and
-              graph intelligence.
-            </p>
-          </div>
-        </div>
-
-        <div className="absolute z-10 bottom-6 right-6 text-right">
-          <div className="text-xs text-muted-foreground">Capital protected today</div>
-          <div className="mono text-lg md:text-xl font-semibold tabular neon-safe">
-            {formatINR(protectedToday, { compact: true })}
-          </div>
-        </div>
-      </section>
-
-      {/* Right — login card */}
-      <section className="relative flex items-center justify-center p-6 md:p-10">
-        <div className="absolute top-4 right-4 md:top-6 md:right-6">
-          <ThemeToggle />
-        </div>
-
-        <div
-          className={cn(
-            "w-full max-w-[380px] surface-card p-8",
-            shake && "shake"
-          )}
-        >
-          <div className="flex items-center gap-2 mb-8">
-            <BrandLogo size={22} />
-            <span className="font-semibold tracking-tight">FraudShield</span>
-          </div>
-
-          <h2 className="text-xl font-semibold tracking-tight">Sign in to continue</h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            Secure access for authorised risk analysts and compliance staff.
-          </p>
-
-          <form onSubmit={onSubmit} className="mt-6 space-y-4">
-            <FloatingField
-              id="username"
-              label="Username"
-              icon={<User className="h-4 w-4" />}
-              value={username}
-              onChange={(v) => setUsername(v)}
-              autoComplete="username"
-              disabled={loading}
-              invalid={!!errorMsg}
-            />
-
-            <FloatingField
-              id="password"
-              label="Password"
-              icon={<Lock className="h-4 w-4" />}
-              type={showPassword ? "text" : "password"}
-              value={password}
-              onChange={(v) => setPassword(v)}
-              autoComplete="current-password"
-              disabled={loading}
-              invalid={!!errorMsg}
-              trailing={
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((s) => !s)}
-                  className="text-muted-foreground hover:text-foreground press"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  tabIndex={-1}
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              }
-            />
-
-            {errorMsg && (
-              <p
-                role="alert"
-                className="text-xs text-block flex items-center gap-1.5"
-              >
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-block" />
-                {errorMsg}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className={cn(
-                "press mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg",
-                "bg-primary text-primary-foreground font-medium text-sm h-11",
-                "hover:brightness-110 hover:shadow-[0_0_0_1px_color-mix(in_oklab,var(--primary)_45%,transparent),0_6px_20px_-8px_color-mix(in_oklab,var(--primary)_60%,transparent)]",
-                "disabled:opacity-70 disabled:cursor-not-allowed"
-              )}
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Authenticating...</span>
-                </>
-              ) : (
-                <span>Sign In</span>
-              )}
-            </button>
-
-            <p className="text-[11px] text-center text-muted-foreground">
-              Demo credentials: <span className="mono">admin</span> /{" "}
-              <span className="mono">admin123</span>
-            </p>
-          </form>
-
-          <div className="mt-7 pt-5 border-t border-border">
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-              <span className="mono tabular">252K Analyzed</span>
-              <span className="text-text-muted">·</span>
-              <span className="mono tabular text-block">8.2K Blocked</span>
-              <span className="text-text-muted">·</span>
-              <span className="mono tabular text-safe">₹47Cr Saved</span>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-  )
-}
-
-function FloatingField({
-  id,
-  label,
-  icon,
-  value,
-  onChange,
-  type = "text",
-  autoComplete,
-  disabled,
-  invalid,
-  trailing,
-}: {
-  id: string
-  label: string
-  icon?: React.ReactNode
-  value: string
-  onChange: (v: string) => void
-  type?: string
-  autoComplete?: string
-  disabled?: boolean
-  invalid?: boolean
-  trailing?: React.ReactNode
-}) {
-  const [focused, setFocused] = useState(false)
-  const floated = focused || value.length > 0
-
-  return (
-    <div className="relative">
-      <div
-        className={cn(
-          "group relative flex items-center h-12 rounded-lg border bg-elevated px-3",
-          "transition-colors duration-200",
-          invalid
-            ? "border-block"
-            : focused
-            ? "border-primary"
-            : "border-border hover:border-muted-foreground/40"
-        )}
-      >
-        {icon && (
-          <span
-            className={cn(
-              "text-muted-foreground transition-colors duration-200",
-              focused && !invalid && "text-primary",
-              invalid && "text-block"
-            )}
-          >
-            {icon}
-          </span>
-        )}
-        <label
-          htmlFor={id}
-          className={cn(
-            "pointer-events-none absolute left-9 px-1 text-muted-foreground select-none",
-            "transition-all duration-200 ease-out",
-            floated
-              ? "-top-2 text-[10px] bg-card rounded"
-              : "top-1/2 -translate-y-1/2 text-sm"
-          )}
-        >
-          {label}
-        </label>
-        <input
-          id={id}
-          type={type}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          autoComplete={autoComplete}
-          disabled={disabled}
-          className={cn(
-            "ml-2 flex-1 bg-transparent outline-none text-sm text-foreground",
-            "disabled:opacity-60"
-          )}
-        />
-        {trailing && <div className="ml-2">{trailing}</div>}
-      </div>
-    </div>
-  )
+  return <LandingContent />
 }

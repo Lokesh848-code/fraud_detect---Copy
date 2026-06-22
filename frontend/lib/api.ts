@@ -1,32 +1,27 @@
 "use client"
 
-// API client — always attempts the live backend when a real token is stored.
-// Falls back to generated demo data only on network failure or 401.
+import type {
+  CardTypeStat,
+  CityStat,
+  DailyTrendPoint,
+  DashboardStats,
+  HourlyVolumePoint,
+  ModelStatus,
+  PatternSlice,
+  Rule,
+  SystemHealth,
+  Transaction,
+  UserSummary,
+} from "./types"
 
-import {
-  generateTransactions,
-  generateStats,
-  generateHourlyVolume,
-  generateDailyTrend,
-  generatePatterns,
-  generateTopRules,
-  generateCities,
-  generateCardTypes,
-  generateUsers,
-  generateModels,
-  generateSystemHealth,
-  generateTransaction,
-  generateRules,
-} from "./mock"
-import type { Rule } from "./types"
-
-export const API_BASE =
+export const API_BASE = (
   (typeof process !== "undefined" && process.env.NEXT_PUBLIC_API_BASE) ||
   "http://localhost:8001"
+).replace(/\/+$/, "")
 
-const TOKEN_KEY   = "fs_auth_token"
-const USER_KEY    = "fs_auth_user"
-const API_MODE_KEY = "fs_api_mode" // "live" | "demo"
+const TOKEN_KEY = "fs_auth_token"
+const USER_KEY = "fs_auth_user"
+const API_MODE_KEY = "fs_api_mode"
 
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") return null
@@ -34,8 +29,8 @@ export function getStoredToken(): string | null {
 }
 
 export function getApiMode(): "live" | "demo" {
-  if (typeof window === "undefined") return "demo"
-  return (localStorage.getItem(API_MODE_KEY) as "live" | "demo") || "demo"
+  if (typeof window === "undefined") return "live"
+  return (localStorage.getItem(API_MODE_KEY) as "live" | "demo") || "live"
 }
 
 export function setApiMode(mode: "live" | "demo") {
@@ -47,7 +42,11 @@ export function getStoredUser(): { username: string; role: string } | null {
   if (typeof window === "undefined") return null
   const raw = localStorage.getItem(USER_KEY)
   if (!raw) return null
-  try { return JSON.parse(raw) } catch { return null }
+  try {
+    return JSON.parse(raw)
+  } catch {
+    return null
+  }
 }
 
 export function clearAuth() {
@@ -57,10 +56,9 @@ export function clearAuth() {
   localStorage.removeItem(API_MODE_KEY)
 }
 
-/** Returns true if the stored token is a real JWT (not the demo placeholder) */
-function hasRealToken(): boolean {
-  const t = getStoredToken()
-  return !!t && t !== "demo.token.fraudshield"
+export function hasRealToken(): boolean {
+  const token = getStoredToken()
+  return !!token && token !== "demo.token.fraudshield"
 }
 
 async function tryFetchWithTimeout(
@@ -69,11 +67,11 @@ async function tryFetchWithTimeout(
   timeoutMs = 3000
 ): Promise<Response> {
   const ctrl = new AbortController()
-  const t = setTimeout(() => ctrl.abort(), timeoutMs)
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
   try {
-    return await fetch(url, { ...init, signal: ctrl.signal })
+    return await fetch(url, { ...init, signal: ctrl.signal, cache: "no-store" })
   } finally {
-    clearTimeout(t)
+    clearTimeout(timer)
   }
 }
 
@@ -81,10 +79,9 @@ export async function login(
   username: string,
   password: string
 ): Promise<{ ok: true; mode: "live" | "demo" } | { ok: false; error: string }> {
-  // Always try the real backend first
   try {
     const body = new URLSearchParams({ username, password }).toString()
-    const res  = await tryFetchWithTimeout(
+    const res = await tryFetchWithTimeout(
       `${API_BASE}/token`,
       {
         method: "POST",
@@ -93,6 +90,7 @@ export async function login(
       },
       3000
     )
+
     if (res.ok) {
       const data = await res.json()
       if (data?.access_token) {
@@ -105,100 +103,150 @@ export async function login(
         return { ok: true, mode: "live" }
       }
     }
-    if (res.status === 401) {
-      return { ok: false, error: "Invalid credentials. Try admin / admin123." }
-    }
-  } catch {
-    // Backend unreachable — fall through to demo mode
-  }
 
-  // Demo fallback
-  if (username === "admin" && password === "admin123") {
-    localStorage.setItem(TOKEN_KEY, "demo.token.fraudshield")
-    localStorage.setItem(USER_KEY, JSON.stringify({ username, role: "Admin" }))
-    setApiMode("demo")
-    return { ok: true, mode: "demo" }
-  }
-  return {
-    ok: false,
-    error: "Invalid credentials. Use admin / admin123 to sign in (demo or live).",
+    if (res.status === 401) return { ok: false, error: "Invalid credentials." }
+    return { ok: false, error: `Backend rejected the login request (${res.status}).` }
+  } catch {
+    return { ok: false, error: "Backend is offline. Start npm run dev from the project root." }
   }
 }
 
-// ── Core fetch helpers ────────────────────────────────────────────────────────
-// Key fix: always attempt the live backend when a REAL token exists,
-// regardless of the stored "mode" value. Only use demo fallback when:
-//   • token is the demo placeholder, OR
-//   • backend request fails / returns 401
-
-async function apiGet<T>(path: string, fallback: () => T): Promise<T> {
-  // If we only have a demo token, skip the network call entirely
-  if (!hasRealToken()) return fallback()
-
-  const token = getStoredToken()!
-  try {
-    const res = await tryFetchWithTimeout(
-      `${API_BASE}${path}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-      4000
-    )
-    if (res.status === 401) {
-      // Token expired — wipe it so next page load re-authenticates
-      clearAuth()
-      return fallback()
-    }
-    if (!res.ok) return fallback()
-    const data = await res.json()
-    return data as T
-  } catch {
-    return fallback()
+async function apiGet<T>(path: string, timeoutMs = 4000): Promise<T> {
+  if (!hasRealToken()) {
+    clearAuth()
+    throw new Error("Live backend session required. Please sign in again.")
   }
-}
-
-async function apiPost<T>(path: string, body: unknown, fallback: () => T): Promise<T> {
-  if (!hasRealToken()) return fallback()
 
   const token = getStoredToken()!
-  try {
-    const res = await tryFetchWithTimeout(
-      `${API_BASE}${path}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(body),
+  const res = await tryFetchWithTimeout(
+    `${API_BASE}${path}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Cache-Control": "no-cache",
       },
-      5000
-    )
-    if (!res.ok) return fallback()
-    return (await res.json()) as T
-  } catch {
-    return fallback()
+    },
+    timeoutMs
+  )
+
+  if (res.status === 401) {
+    clearAuth()
+    throw new Error("Session expired. Please sign in again.")
   }
+  if (!res.ok) throw new Error(`Backend request failed (${res.status}) for ${path}`)
+  return (await res.json()) as T
 }
 
-// ── Public API functions ──────────────────────────────────────────────────────
+async function apiPost<T>(
+  path: string,
+  body: unknown,
+  method: "POST" | "PATCH" | "PUT" = "POST",
+  timeoutMs = 5000
+): Promise<T> {
+  if (!hasRealToken()) {
+    clearAuth()
+    throw new Error("Live backend session required. Please sign in again.")
+  }
+
+  const token = getStoredToken()!
+  const res = await tryFetchWithTimeout(
+    `${API_BASE}${path}`,
+    {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-cache",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(body),
+    },
+    timeoutMs
+  )
+
+  if (res.status === 401) {
+    clearAuth()
+    throw new Error("Session expired. Please sign in again.")
+  }
+  if (!res.ok) throw new Error(`Backend request failed (${res.status}) for ${path}`)
+  return (await res.json()) as T
+}
+
+type AdminEnvelope<T> = {
+  status: "success" | "error" | string
+  data?: T
+  message?: string
+}
+
+async function adminRequest<T>(
+  path: string,
+  init: RequestInit = {},
+  timeoutMs = 8000
+): Promise<AdminEnvelope<T>> {
+  if (!hasRealToken()) {
+    clearAuth()
+    throw new Error("Live admin session required. Sign in with the backend running.")
+  }
+
+  const token = getStoredToken()!
+  const res = await tryFetchWithTimeout(
+    `${API_BASE}${path}`,
+    {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-cache",
+        Authorization: `Bearer ${token}`,
+        ...(init.headers || {}),
+      },
+    },
+    timeoutMs
+  )
+  const raw = await res.json()
+  const data = (
+    raw && typeof raw === "object" && ("status" in raw || "data" in raw || "message" in raw)
+      ? raw
+      : { status: "success", data: raw, message: "" }
+  ) as AdminEnvelope<T>
+
+  if (res.status === 401) {
+    clearAuth()
+    throw new Error("Admin session expired. Please sign in again.")
+  }
+  if (!res.ok || data?.status === "error") {
+    const detail = (raw as any)?.detail
+    throw new Error(data?.message || detail || res.statusText || "Admin request failed")
+  }
+  return data
+}
 
 export async function fetchStats() {
-  return apiGet("/api/stats", generateStats)
+  return apiGet<DashboardStats>("/api/stats")
+}
+
+export async function fetchDashboardData() {
+  return apiGet<{
+    stats: DashboardStats
+    transactions: Transaction[]
+    hourly: HourlyVolumePoint[]
+    daily: DailyTrendPoint[]
+    users: UserSummary[]
+  }>("/dashboard-data")
 }
 
 export async function fetchTransactions(limit = 40) {
-  return apiGet(`/api/transactions?limit=${limit}`, () => generateTransactions(limit))
+  return apiGet<Transaction[]>(`/api/transactions?limit=${limit}`)
 }
 
 export async function fetchHourlyVolume() {
-  return apiGet("/api/volume/hourly", generateHourlyVolume)
+  return apiGet<HourlyVolumePoint[]>("/api/volume/hourly")
 }
 
 export async function fetchDailyTrend() {
-  return apiGet("/api/trend/daily", generateDailyTrend)
+  return apiGet<DailyTrendPoint[]>("/api/trend/daily")
 }
 
-export async function fetchPatterns() {
-  const res: any = await apiGet("/api/patterns", generatePatterns)
+export async function fetchPatterns(): Promise<PatternSlice[]> {
+  const res: any = await apiGet("/api/patterns")
   if (res && !Array.isArray(res) && res.rule_combinations) {
     const colors = ["var(--block)", "var(--hold)", "var(--primary)", "var(--chart-5)", "var(--safe)"]
     return res.rule_combinations.slice(0, 5).map((r: any, i: number) => {
@@ -208,97 +256,166 @@ export async function fetchPatterns() {
       return { name, value: r.count, color: colors[i % colors.length] }
     })
   }
-  return Array.isArray(res) ? res : generatePatterns()
+  if (!Array.isArray(res)) throw new Error("Unexpected backend response for /api/patterns")
+  return res
 }
 
 export async function fetchTopRules() {
-  return apiGet("/api/rules/top", generateTopRules)
+  return apiGet<Array<{ rule?: string; name?: string; count: number }>>("/api/rules/top")
 }
 
 export async function fetchCities() {
-  return apiGet("/api/cities", generateCities)
+  return apiGet<CityStat[]>("/api/cities")
 }
 
 export async function fetchCardTypes() {
-  return apiGet("/api/cards", generateCardTypes)
+  return apiGet<CardTypeStat[]>("/api/cards")
 }
 
 export async function fetchUsers() {
-  return apiGet("/api/users", () => generateUsers(18))
+  return apiGet<UserSummary[]>("/api/users")
 }
 
 export async function fetchUserDetail(userId: string) {
-  return apiGet(`/api/users/${userId}`, () => ({
-    user_id: userId,
-    transactions: generateTransactions(14),
-  }))
+  return apiGet<{ user_id: string; transactions: Transaction[] }>(`/api/users/${userId}`)
 }
 
 export async function fetchModels() {
-  return apiGet("/api/models", generateModels)
+  return apiGet<ModelStatus[]>("/api/models")
 }
 
 export async function fetchSystemHealth() {
-  return apiGet("/api/health", generateSystemHealth)
+  return apiGet<SystemHealth>("/api/health")
 }
 
 export async function injectTransaction(fraudType: string) {
-  return apiPost("/api/inject", { type: fraudType }, () => {
-    const action =
-      fraudType === "normal" ? "ALLOW" : fraudType === "suspicious" ? "HOLD" : "BLOCK"
-    return generateTransaction(action as any, fraudType)
-  })
+  return apiPost<Transaction>("/api/inject", { type: fraudType })
 }
 
-export async function retrainModel(): Promise<ReadableStream<string> | string[]> {
-  return [
-    "[retrain] Loading features from warehouse...",
-    "[retrain] 2.4M rows · 9 features · window 30d",
-    "[retrain] Splitting train/val/test 70/15/15",
-    "[retrain] XGBoost params: max_depth=8, lr=0.05, n_estimators=400",
-    "[retrain] Epoch 50/400  train=0.9124  val=0.8891",
-    "[retrain] Epoch 100/400  train=0.9346  val=0.9018",
-    "[retrain] Epoch 200/400  train=0.9518  val=0.9144",
-    "[retrain] Epoch 300/400  train=0.9612  val=0.9197",
-    "[retrain] Epoch 400/400  train=0.9671  val=0.9214",
-    "[retrain] Calibrating scores via Platt scaling...",
-    "[retrain] Writing model artefact: xgb_fraud_v42.bin (18.4 MB)",
-    "[retrain] Running shadow evaluation on last 24h traffic...",
-    "[retrain] Shadow precision 0.942 · recall 0.887 · F1 0.914",
-    "[retrain] Promotion gate passed. Model promoted to PRODUCTION.",
-    "[retrain] Complete.",
-  ]
+export type RetrainStatus = {
+  status: "idle" | "queued" | "running" | "success" | "failed" | "skipped" | string
+  last_run?: string | null
+  message?: string
+  started_at?: string | null
+  completed_at?: string | null
+  triggered_by?: string | null
+  details?: Record<string, any>
+}
+
+export type RetrainStatusData = {
+  retrain_status: RetrainStatus
+  logs?: Array<Record<string, any>>
+}
+
+export type ModelStatusData = {
+  models: Record<string, { exists: boolean; size_kb?: number; last_modified?: string }>
+  last_retrain?: string | null
+  retrain_status?: RetrainStatus
+  features: string[]
+  feature_count: number
+}
+
+export type AlertRow = {
+  id: number
+  transaction_id: number
+  alert_type: string
+  severity?: string
+  reviewed: number
+  user_id?: string
+  card_id?: string
+  transaction_amt_inr?: number
+  action?: string
+  risk_score?: number
+  created_at?: string
+}
+
+export async function retrainModel() {
+  return adminRequest<RetrainStatusData>(
+    "/api/admin/retrain",
+    { method: "POST", body: JSON.stringify({}) },
+    8000
+  )
+}
+
+export async function fetchRetrainStatus() {
+  return adminRequest<RetrainStatusData>("/api/admin/retrain-status", {}, 5000)
+}
+
+export async function fetchAdminModelStatus() {
+  return adminRequest<ModelStatusData>("/api/admin/model-status", {}, 5000)
+}
+
+export async function fetchAlerts(unreviewedOnly = true) {
+  const suffix = unreviewedOnly ? "?unreviewed_only=true" : ""
+  return adminRequest<{ alerts: AlertRow[] }>(`/api/alerts${suffix}`, {}, 5000)
+}
+
+export async function reviewAlert(alertId: number, notes = "") {
+  return adminRequest<{ alert_id: number; reviewed_by: string; affected_rows: number }>(
+    `/api/alerts/${alertId}/review`,
+    { method: "POST", body: JSON.stringify({ notes }) },
+    5000
+  )
+}
+
+export async function retrainModelLegacy(): Promise<ReadableStream<string> | string[]> {
+  if (!hasRealToken()) {
+    clearAuth()
+    throw new Error("Live backend session required. Please sign in again.")
+  }
+
+  const token = getStoredToken()!
+  try {
+    const res = await tryFetchWithTimeout(
+      `${API_BASE}/api/admin/retrain`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Cache-Control": "no-cache",
+        },
+      },
+      310000
+    )
+    const data = await res.json()
+    return [
+      `[retrain] ${data.status ?? (res.ok ? "success" : "error")}: ${data.message ?? res.statusText}`,
+      ...(data.output ? String(data.output).split("\n").filter(Boolean) : []),
+      ...(data.error ? [`[retrain] error: ${data.error}`] : []),
+    ]
+  } catch (err) {
+    return [`[retrain] failed: ${err instanceof Error ? err.message : String(err)}`]
+  }
 }
 
 export function takeAction(action: "BLOCK" | "RE-AUTH" | "APPROVE", txn_id: string) {
-  return apiPost("/api/action", { action, txn_id }, () => ({ ok: true, action, txn_id }))
-}
-
-// ── Rules (admin) ─────────────────────────────────────────────────────────────
-let _rulesCache: Rule[] | null = null
-function getRulesCache(): Rule[] {
-  if (_rulesCache == null) _rulesCache = generateRules()
-  return _rulesCache
+  return apiPost<{ ok: boolean; action: string; txn_id: string }>("/api/action", { action, txn_id })
 }
 
 async function getRules(): Promise<Rule[]> {
-  return apiGet("/api/rules", () => getRulesCache())
+  return apiGet("/api/rules")
 }
 
 async function updateRule(id: string, patch: Partial<Rule>): Promise<Rule | null> {
-  const list = getRulesCache()
-  const idx  = list.findIndex((r) => r.id === id)
-  if (idx >= 0) list[idx] = { ...list[idx], ...patch }
-  return apiPost(`/api/rules/${id}`, patch, () => list[idx] ?? null)
+  const res = await adminRequest<Rule>(
+    `/api/rules/${id}`,
+    { method: "PATCH", body: JSON.stringify(patch) },
+    5000
+  )
+  return res.data ?? null
 }
 
 async function deleteRule(id: string): Promise<{ ok: boolean }> {
-  _rulesCache = getRulesCache().filter((r) => r.id !== id)
-  return apiPost(`/api/rules/${id}/delete`, { id }, () => ({ ok: true }))
+  const res = await adminRequest<{ ok: boolean }>(
+    `/api/rules/${id}/delete`,
+    { method: "POST", body: JSON.stringify({ id }) },
+    5000
+  )
+  return res.data ?? { ok: true }
 }
 
 async function getHealth() {
-  return apiGet("/api/health", generateSystemHealth)
+  return apiGet<SystemHealth>("/api/health")
 }
 
 export const api = {
@@ -306,5 +423,6 @@ export const api = {
   fetchStats, fetchTransactions, fetchHourlyVolume, fetchDailyTrend,
   fetchPatterns, fetchTopRules, fetchCities, fetchCardTypes,
   fetchUsers, fetchUserDetail, fetchModels, fetchSystemHealth,
-  injectTransaction, retrainModel, takeAction,
+  injectTransaction, retrainModel, fetchRetrainStatus, fetchAdminModelStatus,
+  fetchAlerts, reviewAlert, takeAction, fetchDashboardData,
 }

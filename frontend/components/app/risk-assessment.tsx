@@ -56,7 +56,7 @@ export function RiskAssessment({
   const mlScoreDisplay    = normalise(txn.ml_score    ?? 0)
   const graphScoreDisplay = normalise(txn.graph_score ?? 0)
 
-  // Signals are already 0-100 from both backend and mock
+  // Signals are already 0-100 from the backend.
   const signals = txn.signals ?? { velocity: 0, amount: 0, geo: 0, behaviour: 0, network: 0 }
 
   return (

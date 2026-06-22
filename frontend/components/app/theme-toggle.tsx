@@ -18,6 +18,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       role="switch"
       aria-checked={isDark}
       aria-label="Toggle theme"
+      suppressHydrationWarning
       onClick={() => setTheme(isDark ? "light" : "dark")}
       className={cn(
         "relative inline-flex h-8 w-16 items-center rounded-full border border-border bg-muted p-1 press",

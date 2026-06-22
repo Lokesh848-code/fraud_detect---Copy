@@ -26,13 +26,17 @@ import {
   Webhook,
   Bell,
   Lock,
+  RefreshCw,
 } from "lucide-react"
 import { api } from "@/lib/api"
 import { formatNumber, formatTime } from "@/lib/format"
 import type { Rule, SystemHealth } from "@/lib/types"
+import { TopBar } from "@/components/app/top-bar"
 
 export default function AdminPage() {
   const [mounted, setMounted] = useState(false)
+  const [retraining, setRetraining] = useState(false)
+  const [retrainLogs, setRetrainLogs] = useState<string[]>([])
   useEffect(() => setMounted(true), [])
 
   const {
@@ -40,12 +44,41 @@ export default function AdminPage() {
     isLoading: rulesLoading,
     mutate: mutateRules,
   } = useSWR<Rule[]>("rules", () => api.getRules(), {
-    refreshInterval: 0,
+    refreshInterval: 5000,
   })
 
   const { data: health, isLoading: healthLoading } = useSWR<SystemHealth>("health", () => api.getHealth(), {
     refreshInterval: 5000,
   })
+
+  const {
+    data: retrainEnvelope,
+    mutate: mutateRetrainStatus,
+  } = useSWR("admin-retrain-status", () => api.fetchRetrainStatus(), {
+    refreshInterval: 5000,
+    shouldRetryOnError: false,
+  })
+
+  const {
+    data: modelEnvelope,
+    mutate: mutateModelStatus,
+  } = useSWR("admin-model-status", () => api.fetchAdminModelStatus(), {
+    refreshInterval: 15000,
+    shouldRetryOnError: false,
+  })
+
+  const {
+    data: alertsEnvelope,
+    mutate: mutateAlerts,
+  } = useSWR("admin-alerts", () => api.fetchAlerts(true), {
+    refreshInterval: 5000,
+    shouldRetryOnError: false,
+  })
+
+  const retrainStatus = retrainEnvelope?.data?.retrain_status
+  const modelStatus = modelEnvelope?.data
+  const alerts = alertsEnvelope?.data?.alerts ?? []
+  const retrainBusy = retraining || retrainStatus?.status === "queued" || retrainStatus?.status === "running"
 
   // Thresholds state
   const [thresholds, setThresholds] = useState({
@@ -63,7 +96,6 @@ export default function AdminPage() {
     slack: true,
     webhook: true,
   })
-
   const handleToggleRule = async (id: string, enabled: boolean) => {
     try {
       await api.updateRule(id, { enabled })
@@ -92,21 +124,147 @@ export default function AdminPage() {
     })
   }
 
+  const handleResetThresholds = () => {
+    setThresholds({
+      highRisk: 75,
+      mediumRisk: 50,
+      autoBlock: 90,
+      velocityMax: 10,
+      amountCeiling: 500000,
+    })
+    toast.success("Thresholds reset", { description: "Default admin thresholds restored." })
+  }
+
+  const handleComingSoon = (label: string) => {
+    toast.info(`${label} is not configured yet`, {
+      description: "The button is wired and safely reports that this control needs backend support.",
+    })
+  }
+
+  const handleViewModelStatus = async () => {
+    try {
+      const res = await mutateModelStatus()
+      const count = res?.data?.feature_count ?? 0
+      toast.success("Model status refreshed", {
+        description: `${count} scoring features are configured.`,
+      })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not refresh model status"
+      toast.error("Model status failed", { description: message })
+    }
+  }
+
+  const handleReviewAlert = async (alertId: number) => {
+    try {
+      await api.reviewAlert(alertId, "Reviewed from admin panel")
+      toast.success("Alert reviewed", { description: `Alert ${alertId} was marked reviewed.` })
+      mutateAlerts()
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not review alert"
+      toast.error("Alert review failed", { description: message })
+    }
+  }
+
+  const handleRetrain = async () => {
+    setRetraining(true)
+    setRetrainLogs(["[retrain] Queuing backend retraining job..."])
+    try {
+      const res = await api.retrainModel()
+      const status = res.data?.retrain_status
+      setRetrainLogs([
+        `[retrain] ${res.message || "Retraining started in background"}`,
+        `[retrain] status: ${status?.status ?? "queued"}`,
+        `[retrain] triggered by: ${status?.triggered_by ?? "admin"}`,
+      ])
+      toast.success("Retraining started", { description: "Status will refresh every 5 seconds." })
+      mutateRetrainStatus()
+      mutateModelStatus()
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Unknown error"
+      setRetrainLogs([`[retrain] failed: ${message}`])
+      toast.error("Retraining failed", { description: message })
+    } finally {
+      setRetraining(false)
+    }
+  }
+
   if (!mounted) return null
 
   return (
-    <div className="space-y-6">
+    <>
+      <TopBar
+        title="Fraud Shield"
+        breadcrumb="Rules, thresholds, integrations and retraining controls"
+        notifCount={2}
+      />
+      <div className="space-y-6 p-4 md:p-6">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">Admin Panel</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">Fraud Shield</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Configure rules, thresholds, integrations, and system behavior
           </p>
         </div>
-        <Badge variant="outline" className="gap-1.5 border-accent/40 bg-accent/10 text-accent">
-          <Lock className="h-3 w-3" />
-          Admin access
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Button onClick={handleViewModelStatus} variant="outline" size="sm" className="gap-2">
+            <RefreshCw className="h-4 w-4" />
+            View model status
+          </Button>
+          <Button onClick={handleRetrain} disabled={retrainBusy} size="sm" className="gap-2">
+            <Database className="h-4 w-4" />
+            {retrainBusy ? "Retraining..." : "Retrain models"}
+          </Button>
+          <Badge variant="outline" className="gap-1.5 border-accent/40 bg-accent/10 text-accent">
+            <Lock className="h-3 w-3" />
+            Admin access
+          </Badge>
+        </div>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-3">
+        <Card>
+          <CardContent className="flex items-center justify-between pt-4">
+            <div>
+              <p className="text-xs uppercase tracking-wider text-muted-foreground">Retrain status</p>
+              <p className="mt-1 text-sm font-medium capitalize text-foreground">{retrainStatus?.status ?? "idle"}</p>
+              <p className="text-xs text-muted-foreground">{retrainStatus?.message || "No retrain running"}</p>
+            </div>
+            <Badge
+              variant="outline"
+              className={
+                retrainStatus?.status === "failed"
+                  ? "border-destructive/40 bg-destructive/10 text-destructive"
+                  : retrainBusy
+                    ? "border-warning/40 bg-warning/10 text-warning"
+                    : "border-success/40 bg-success/10 text-success"
+              }
+            >
+              {retrainStatus?.status ?? "idle"}
+            </Badge>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="pt-4">
+            <p className="text-xs uppercase tracking-wider text-muted-foreground">Model files</p>
+            <p className="mt-1 text-sm font-medium text-foreground">
+              {modelStatus
+                ? `${Object.values(modelStatus.models).filter((m) => m.exists).length}/${Object.keys(modelStatus.models).length} available`
+                : "Checking..."}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Last retrain {modelStatus?.last_retrain ? formatTime(modelStatus.last_retrain) : "not recorded"}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="pt-4">
+            <p className="text-xs uppercase tracking-wider text-muted-foreground">Open alerts</p>
+            <p className="mt-1 text-sm font-medium text-foreground">{alerts.length} awaiting review</p>
+            <p className="text-xs text-muted-foreground">Refreshes every 5 seconds</p>
+          </CardContent>
+        </Card>
       </div>
 
       <Tabs defaultValue="rules" className="space-y-6">
@@ -139,7 +297,7 @@ export default function AdminPage() {
                   Rules are evaluated in priority order. Higher priority rules execute first.
                 </CardDescription>
               </div>
-              <Button size="sm" className="gap-2">
+              <Button size="sm" className="gap-2" onClick={() => handleComingSoon("Rule creation")}>
                 <Plus className="h-4 w-4" />
                 New rule
               </Button>
@@ -213,7 +371,7 @@ export default function AdminPage() {
                   <p className="mt-1 text-sm text-muted-foreground">
                     Create your first rule to start blocking fraudulent transactions
                   </p>
-                  <Button size="sm" className="mt-4 gap-2">
+                  <Button size="sm" className="mt-4 gap-2" onClick={() => handleComingSoon("Rule creation")}>
                     <Plus className="h-4 w-4" />
                     Create first rule
                   </Button>
@@ -344,7 +502,7 @@ export default function AdminPage() {
           </div>
 
           <div className="flex justify-end gap-2">
-            <Button variant="outline">Reset to defaults</Button>
+            <Button variant="outline" onClick={handleResetThresholds}>Reset to defaults</Button>
             <Button onClick={handleSaveThresholds}>Save thresholds</Button>
           </div>
         </TabsContent>
@@ -424,7 +582,7 @@ export default function AdminPage() {
                     readOnly
                     className="font-mono text-xs"
                   />
-                  <Button variant="outline" size="sm">
+                  <Button variant="outline" size="sm" onClick={() => handleComingSoon("Secret rotation")}>
                     Rotate
                   </Button>
                 </div>
@@ -545,10 +703,102 @@ export default function AdminPage() {
                   ))}
                 </CardContent>
               </Card>
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Card>
+                  <CardHeader className="flex flex-row items-start justify-between space-y-0">
+                    <div>
+                      <CardTitle>Model status</CardTitle>
+                      <CardDescription>Runtime model artifacts and retraining state</CardDescription>
+                    </div>
+                    <Button variant="outline" size="sm" onClick={handleViewModelStatus} className="gap-2">
+                      <RefreshCw className="h-4 w-4" />
+                      Refresh
+                    </Button>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {modelStatus ? (
+                      Object.entries(modelStatus.models).map(([name, info]) => (
+                        <div
+                          key={name}
+                          className="flex items-center justify-between rounded-md border border-border bg-card/40 px-4 py-3"
+                        >
+                          <div>
+                            <p className="text-sm font-medium text-foreground">{name.replaceAll("_", " ")}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {info.exists && info.last_modified
+                                ? `${info.size_kb ?? 0} KB · ${formatTime(info.last_modified)}`
+                                : "File missing"}
+                            </p>
+                          </div>
+                          <Badge
+                            variant="outline"
+                            className={
+                              info.exists
+                                ? "border-success/40 bg-success/10 text-success"
+                                : "border-destructive/40 bg-destructive/10 text-destructive"
+                            }
+                          >
+                            {info.exists ? "available" : "missing"}
+                          </Badge>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground">Model status is not available.</p>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Alert review</CardTitle>
+                    <CardDescription>Open alerts awaiting admin review</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {alerts.length > 0 ? (
+                      alerts.slice(0, 6).map((alert) => (
+                        <div
+                          key={alert.id}
+                          className="flex items-center justify-between gap-3 rounded-md border border-border bg-card/40 px-4 py-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-foreground">
+                              Alert #{alert.id} · Txn {alert.transaction_id}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {alert.alert_type} · risk {Math.round((alert.risk_score ?? 0) * 100)}%
+                            </p>
+                          </div>
+                          <Button size="sm" variant="outline" onClick={() => handleReviewAlert(alert.id)}>
+                            Review
+                          </Button>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No open alerts need review.</p>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              {retrainLogs.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Retraining log</CardTitle>
+                    <CardDescription>Latest backend retraining response</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+                      {retrainLogs.join("\n")}
+                    </pre>
+                  </CardContent>
+                </Card>
+              )}
             </>
           ) : null}
         </TabsContent>
       </Tabs>
-    </div>
+      </div>
+    </>
   )
 }
